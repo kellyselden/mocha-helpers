@@ -7,8 +7,20 @@ const titleize = require('titleize');
 const { Runner, Test } = require('mocha');
 const EventEmitter = require('events-async');
 const { promisify } = require('util');
+const { fileURLToPath } = require('url');
 
 const titleSep = ' | ';
+
+function getFileName(callsite) {
+  let fileName = callsite.getFileName();
+
+  // ESM callsites report file:// URLs rather than file paths
+  if (fileName.startsWith('file:')) {
+    fileName = fileURLToPath(fileName);
+  }
+
+  return fileName;
+}
 
 function isAlreadyInMocha() {
   return callsites().some(callsite => {
@@ -28,7 +40,7 @@ function newTitleGenerator({
   return {
     titleSeparator,
     getFilePathTitle(suffix) {
-      let callerFilePath = callsites()[2].getFileName();
+      let callerFilePath = getFileName(callsites()[2]);
       let baseDir = commondir([callerFilePath, dirname]);
       let testFilePath = callerFilePath.substr(baseDir.length + 1);
       let sections = [];
@@ -293,7 +305,7 @@ function setUpTmpDir() {
 }
 
 function install({ exports }, options) {
-  let callerFilePath = callsites()[1].getFileName();
+  let callerFilePath = getFileName(callsites()[1]);
 
   options = {
     dirname: path.dirname(callerFilePath),
